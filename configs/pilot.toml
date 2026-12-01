@@ -1,0 +1,10 @@
+partition = "dirichlet"
+alpha = 0.5
+clients = 10
+invited = 10
+rounds = 12
+local_steps = 5
+batch_size = 64
+local_rate = 0.1
+evaluate_every = 5
+threads = 4

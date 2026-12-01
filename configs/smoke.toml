@@ -1,0 +1,15 @@
+partition = "iid"
+clients = 5
+invited = 5
+rounds = 3
+local_steps = 2
+batch_size = 32
+local_rate = 0.1
+fit_per_class = 100
+validation_per_class = 25
+holdout_per_class = 25
+subset = true
+min_fit = 64
+min_holdout = 30
+evaluate_every = 1
+threads = 4
