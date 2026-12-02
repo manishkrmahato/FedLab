@@ -55,3 +55,7 @@ The study uses one dataset, one host, and five paired seeds. Intervals are descr
 [Research report (PDF)](paper/fedlab-report.pdf) · [LaTeX and build instructions](paper/README.md) · [Methodology](docs/METHODOLOGY.md) · [Detailed findings](docs/STUDY_EXECUTION.md) · [Literature and primary sources](docs/LITERATURE_REVIEW.md)
 
 FedLab is an independent undergraduate research project. AI-assisted tools supported implementation, writing, and verification.
+
+## License
+
+The source code is distributed under the [MIT License](LICENSE). Manish Mahato retains copyright in the research report, its LaTeX source, and the research figures. Those materials are excluded from the MIT license.
