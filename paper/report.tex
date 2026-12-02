@@ -1,0 +1,232 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage{amsmath,graphicx}
+\setlength{\textwidth}{6.82in}
+\setlength{\oddsidemargin}{-0.16in}
+\setlength{\evensidemargin}{-0.16in}
+\setlength{\topmargin}{-0.48in}
+\setlength{\textheight}{9.27in}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.54em}
+\setlength{\emergencystretch}{1em}
+\renewcommand{\arraystretch}{1.22}
+\newcommand{\pp}{percentage points}
+\newcommand{\settledfigure}[3]{%
+  \begin{center}
+    \includegraphics[width=#1\linewidth]{results/figures/#2.pdf}
+    \par\refstepcounter{figure}\small\textbf{Figure \thefigure.} #3
+  \end{center}}
+\pagestyle{plain}
+
+\begin{document}
+\begin{center}
+{\LARGE\bfseries Benchmarking Federated Learning under\\[0.22em]
+Statistical and System Heterogeneity\par}
+\vspace{1.05em}
+{\large Manish Mahato\par}
+\vspace{0.35em}
+Department of Computer Science and Engineering\\
+National Institute of Technology Warangal\\
+\textit{Independent undergraduate research project}
+\end{center}
+
+\begin{abstract}
+This study uses a controlled single-host Fashion-MNIST simulation to compare FedAvg, a matched-aggregation FedProx variant, SCAFFOLD and pooled SGD. The 100 primary runs cover 20 conditions and five paired seeds. Holding client sizes fixed, label skew reduced weighted FedAvg test accuracy from 74.82\% to 69.35\%, a paired reduction of 5.47 percentage points (descriptive 95\% interval 3.27 to 7.67). Mean worst-client accuracy fell from 73.57\% to 25.57\%. With unbalanced Dirichlet $\alpha=0.1$, SCAFFOLD improved over uniform FedAvg by 7.28 points at 50 rounds, then trailed it by 2.68 points in mean accuracy at the shared 81.96 MB tensor budget. FedProx endpoint differences were negligible at the selected proximal coefficient. The FedAvg dropout penalty at equal rounds largely disappeared in the matched-step comparison, which remained imprecise. Pooled SGD averaged 87.82\% at 2,500 updates. These results show why client-tail outcomes and realized compute and communication budgets belong alongside round-level global accuracy.
+\end{abstract}
+
+\section{Introduction}
+Federated optimization alternates local updates with server aggregation. When clients see different label distributions, their local objectives can diverge from the pooled objective. Availability adds a second source of variation: a fixed number of scheduled rounds can yield different numbers of updates and different tensor traffic. A method's apparent advantage can therefore depend on the aggregation rule, the client outcomes included in evaluation, and the resource budget used for comparison.
+
+This work separates these factors with paired Fashion-MNIST runs. A fixed-volume partition changes label composition while holding every client's fitting and holdout counts equal. An explicit uniform FedAvg control matches SCAFFOLD's model weights under unequal client sizes. Participation and dropout are simulated serially on one host. Payload is counted from tensors, and the study does not measure physical network traffic, latency, or privacy.
+
+\section{Research questions}
+\begin{enumerate}
+\item How does label skew change global and client-tail performance, including at equal client volumes?
+\item How do FedProx and SCAFFOLD compare with aggregation-matched controls?
+\item How do partial participation and pre-compute dropout affect performance at equal rounds and equal observed work?
+\item How do the comparisons change when accuracy is indexed by simulated payload or optimizer steps?
+\end{enumerate}
+
+\clearpage
+\begingroup
+\small
+\setlength{\parskip}{0.32em}
+\section{Related work and mathematical methodology}
+McMahan et al.\ introduced FedAvg as local optimization followed by sample-weighted averaging \cite{fedavg}. Li et al.\ add a proximal term to manage heterogeneous local objectives and permit inexact local solves \cite{fedprox}. Karimireddy et al.\ use persistent control variates to correct the direction of local optimization \cite{scaffold}. This study compares those mechanisms under a common architecture and local-work budget.
+
+\subsection{Objectives, participation, and FedAvg}
+Let $D_i$ contain the $n_i$ fitting examples of client $i$, $N$ be the client population, and $\ell$ be cross-entropy on logits. Define the local and pooled losses by
+\begin{equation}
+ F_i(w)=\frac{1}{n_i}\sum_{j\in D_i}\ell(w;x_j,y_j),\qquad
+ F_{\mathrm{pool}}(w)=\frac{\sum_i n_i F_i(w)}{\sum_i n_i}.
+\end{equation}
+Centralized SGD samples mini-batches from the pooled fitting indices. In a federated round, a seeded permutation supplies the $M$ invitees $S_t$. Independent uniforms $U_{t,i}$ determine the responders $A_t=\{i\in S_t:U_{t,i}\ge q\}$. Every invitee receives a broadcast, and a dropped client performs no local updates and sends no upload. An empty responder set leaves model and controls unchanged.
+
+FedAvg starts each local trajectory at $y_i^0=w_t$. The original algorithm uses local epochs and sample-weighted model averaging. FedLab uses $K$ steps at a fixed mini-batch size and normalizes over the available responders. For nonempty $A_t$,
+\begin{equation}
+ y_i^{k+1}=y_i^k-\eta_\ell g_i(y_i^k),\qquad
+ w_{t+1}=w_t+\sum_{i\in A_t}\frac{n_i}{\sum_{j\in A_t}n_j}(y_i^K-w_t).
+\end{equation}
+Here $g_i$ is a mini-batch gradient with examples drawn with replacement. The uniform control replaces the aggregation weight with $1/|A_t|$.
+
+\subsection{FedProx adaptation}
+The original FedProx algorithm draws participants using specified probabilities, seeks a relative-gradient inexact solution of the proximal subproblem and averages the returned models uniformly. Its local objective and the fixed-work solver used here are
+\begin{align}
+ H_i(y;w_t)&=F_i(y)+\tfrac{\mu}{2}\lVert y-w_t\rVert_2^2,\\
+ y_i^{k+1}&=y_i^k-\eta_\ell[g_i(y_i^k)+\mu(y_i^k-w_t)].
+\end{align}
+FedLab retains the proximal objective, uses exactly $K$ local steps with $w_t$ frozen, and shares the invitation and sample-weighted responder aggregation rules of FedAvg. This isolates the proximal term in the matched comparison.
+
+\subsection{SCAFFOLD Option II}
+The paper's algorithm uses server control $c_t$ and client controls $c_{i,t}$, initialized to zero here. Its Option II evaluates the control update from the local trajectory:
+\begin{align}
+ y_i^{k+1}&=y_i^k-\eta_\ell[g_i(y_i^k)+c_t-c_{i,t}],\\
+ c_i^+&=c_{i,t}-c_t+(w_t-y_i^K)/(K\eta_\ell),\\
+ w_{t+1}&=w_t+\frac{\eta_g}{|A_t|}\sum_{i\in A_t}(y_i^K-w_t),
+ \qquad c_{t+1}=c_t+\frac{1}{N}\sum_{i\in A_t}(c_i^+-c_{i,t}).
+\end{align}
+In the original update the selected set supplies the sums. Under simulated dropout, FedLab substitutes the responding set $A_t$, keeps $\eta_g=1$ for the primary runs and commits client controls only for respondents. The server control retains the population denominator and tracks the mean of all stored client controls. The base risk is the uniform client mean, which differs from the pooled risk when fitting counts differ.
+\endgroup
+
+\clearpage
+\section{Experimental design}
+\subsection{Data, partitions, and model}
+Fashion-MNIST has 60,000 official training examples and 10,000 official test examples \cite{fashion}. The training partition is split with fixed stratification into 48,000 fitting examples, 6,000 for validation and 6,000 for client holdout. The IID assignment is balanced by class. In the unbalanced assignment, each class draws client proportions from a symmetric Dirichlet distribution. The fixed-volume design scales a positive class-client allocation to the class and client margins and rounds through a bounded transportation problem. Both IID and fixed-volume designs contain 4,800 fitting and 600 holdout examples per client. The client model is a 20,490-parameter CNN with two padded $3\times3$ convolution blocks (16 and 32 channels), ReLU, max pooling and a linear classifier.
+
+\begin{center}
+\small
+\begin{tabular}{@{}llrr@{}}
+\hline
+Partition & Regime & Methods & Runs\\
+\hline
+IID & 10 invited & 3 & 15\\
+Dirichlet $\alpha=0.1$ & 10 invited, including uniform FedAvg & 4 & 20\\
+Dirichlet $\alpha=0.5$ & 10 invited & 3 & 15\\
+Dirichlet $\alpha=0.5$ & 5 invited & 3 & 15\\
+Dirichlet $\alpha=0.5$ & 5 invited, $q=0.25$ & 3 & 15\\
+Fixed-volume $\alpha=0.1$ & 10 invited & 3 & 15\\
+Pooled fitting data & Centralized SGD & 1 & 5\\
+\hline
+\end{tabular}
+\par\smallskip\textbf{Table 1.} Frozen roster. Each condition includes five paired seeds.
+\end{center}
+
+\subsection{Budgets and validation selection}
+Every federated run uses 50 attempted rounds, $K=5$ steps per responder and 64 examples per step. The centralized reference uses 2,500 updates at the same batch size. Primary seeds 201 to 205 pair initializations, partitions and compatible invitation and availability draws. Separate streams govern the minibatch samples. Development seeds 101 and 102 select the shared local rate from $0.01,0.03,0.10$ after a two-seed SCAFFOLD stability check. The procedure ranks by final validation accuracy, then lower loss, then the smaller parameter value. The selected rates were 0.03 for federated methods and 0.10 for centralized SGD. FedProx used $\mu=0.01$. Two SCAFFOLD development runs at 0.10 encountered nonfinite loss and were retained. The server-rate exploration was recorded separately from the primary configuration.
+
+\subsection{Sealed evaluation and uncertainty}
+The official test archives were staged only after training passed audit and the replay plan was sealed. Global test metrics were evaluated at units $0,5,\ldots,50$, using blocks of 50 updates as centralized units. The final endpoint uses round 50 or update 2,500. The client metrics use the final global model on each client's sealed holdout. The client 10th percentile is computed separately within each run. Every condition mean and standard deviation (SD) uses five seeds. For seed-paired differences $d_s$, intervals use $\bar d\pm t_{0.975,4}s_d/\sqrt{5}$. The intervals are descriptive and unadjusted. Clients and checkpoints are repeated observations, and the seed is the unit of replication.
+
+\clearpage
+\section{Results and discussion}
+\subsection{RQ1: Statistical heterogeneity and client outcomes}
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\hline
+Weighted FedAvg condition & Test accuracy & Macro F1 & Client P10 & Worst client\\
+\hline
+IID & $74.82\pm0.81$ & 0.7382 & 74.26 & 73.57\\
+Dirichlet $\alpha=0.5$ & $73.24\pm0.93$ & 0.7247 & 65.96 & 61.85\\
+Dirichlet $\alpha=0.1$ & $70.55\pm1.27$ & 0.6864 & 50.32 & 33.65\\
+Fixed-volume $\alpha=0.1$ & $69.35\pm1.36$ & 0.6668 & 43.75 & 25.57\\
+\hline
+\end{tabular}
+\par\smallskip\textbf{Table 2.} Accuracy percentages at round 50. Global accuracy is mean $\pm$ SD. Client columns average the within-seed statistic across five seeds.
+\end{center}
+
+\settledfigure{1}{06-fixed-volume}{Global accuracy and client lower-tail accuracy under IID and fixed-volume $\alpha=0.1$, at round 50. Points show means and bars show one sample SD across five seeds.}
+
+Compared with IID, the fixed-volume condition lowered weighted FedAvg accuracy by 5.47 points (95\% interval 3.27 to 7.67 for the reduction). The client 10th percentile declined by 30.51 points and the worst-client mean by 48.00 points. These are substantial differences in client outcomes even when the global accuracy loss is modest. Both groups contain exactly the same numbers of fitting and holdout examples per client.
+
+Ordinary Dirichlet $\alpha=0.1$ produced client fitting counts from 858 to 13,740. Its global accuracy decreased by 4.27 points (3.40 to 5.14) relative to IID. That comparison changes label composition and client volume together. The ordinary and fixed-volume generators produce different class-client assignments, so the gap between their outcomes cannot isolate the effect of size imbalance alone.
+
+\clearpage
+\subsection{RQ2: Aggregation-matched algorithm comparisons}
+\settledfigure{0.86}{07-dispersion}{Mean within-run update dispersion under full participation. Points and bars show mean and one sample SD across five seeds. Units are parameter L2 distance.}
+
+Under unbalanced $\alpha=0.1$, uniform FedAvg averaged 63.72\% test accuracy and SCAFFOLD averaged 71.00\%. The paired gain was 7.28 points (3.50 to 11.06). Mean client 10th-percentile accuracy increased by 15.19 points (5.05 to 25.34). The sample-weighted FedAvg baseline averaged 70.55\%, so the result against uniform aggregation cannot be generalized to the weighted variant. At equal client volumes, SCAFFOLD gained 3.52 points (1.21 to 5.83) over FedAvg under fixed-volume skew.
+
+To describe the geometry of local updates, let $\Delta_i=y_i^K-w_t$ and let $\bar\Delta$ be their responder mean. Dispersion is the root mean square of $\lVert\Delta_i-\bar\Delta\rVert_2$ across responders. Displacement is the mean of $\lVert\Delta_i\rVert_2$. These are empirical proxies for local update behavior. Under unbalanced $\alpha=0.1$ the matched comparison reduced mean dispersion from 0.3020 to 0.2033 and mean displacement from 0.3003 to 0.1944. IID SCAFFOLD instead had slightly higher dispersion than IID FedAvg, alongside a small and imprecise accuracy difference.
+
+Across the four full-participation conditions, FedProx changes ranged from $-0.002$ to $+0.004$ points in mean test accuracy. Under unbalanced $\alpha=0.1$ the interval was $-0.020$ to $+0.016$ points. The result is specific to the matched client rule, shared local rate and selected $\mu=0.01$. It leaves open whether alternative validated hyperparameters would affect the outcome.
+
+\clearpage
+\subsection{RQ3: Simulated participation and dropout}
+\settledfigure{1}{05-availability}{Official global test trajectories for unbalanced $\alpha=0.5$. Lines are seed means and shading is one sample SD. Each panel uses the same 50 attempted rounds.}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrl@{}}
+\hline
+Method & Full & Partial & Dropout & Dropout minus partial\\
+\hline
+FedAvg & 73.24 & 70.36 & 65.80 & $-4.55$ ($-8.60$ to $-0.50$)\\
+FedProx & 73.23 & 70.35 & 65.81 & $-4.55$ ($-8.61$ to $-0.49$)\\
+SCAFFOLD & 73.31 & 73.32 & 71.74 & $-1.58$ ($-4.35$ to $+1.19$)\\
+\hline
+\end{tabular}
+\par\smallskip\textbf{Table 3.} Mean round-50 test accuracy in percent and paired dropout-minus-partial differences with descriptive 95\% intervals in percentage points.
+\end{center}
+
+Full participation used 2,500 local optimizer steps. Partial participation used 1,250, while simulated dropout averaged 936. At the last shared observed budget of 885 steps, the FedAvg dropout-minus-partial contrast was $+0.17$ points ($-5.59$ to $+5.92$). Reduced computation is therefore a plausible contributor to the equal-round result. The design does not isolate it as the sole cause. Responder sequences, sampling variance and the different checkpoint times can also contribute.
+
+SCAFFOLD's partial and full means were close at round 50. Its dropout contrast was smaller than FedAvg's in the same condition, with a descriptive interval spanning zero. These observations apply to the pre-compute dropout model. The simulation does not represent delayed uploads, straggler training or network congestion.
+
+\clearpage
+\subsection{RQ4: Accuracy under communication and computation budgets}
+\settledfigure{0.8}{03-payload}{Official accuracy on the unbalanced $\alpha=0.1$ partition indexed by cumulative simulated tensor payload. Shading shows one sample SD. Each curve stops at its observed support. The axis uses binary MiB.}
+
+A float32 parameter vector contains 81,960 bytes. FedAvg and FedProx count one model vector per broadcast and one returned model update per responder. SCAFFOLD also sends control vectors in both directions. At full participation, the round-50 totals are 81.96 decimal MB for FedAvg and 163.92 decimal MB for SCAFFOLD. Here $1$ MB is $10^6$ bytes and $1$ MiB is $2^{20}$ bytes. The totals exclude headers, latency and retransmission.
+
+At the common 81.96 MB budget, SCAFFOLD averages 61.04\% at round 25 and uniform FedAvg averages 63.72\% at round 50. The paired difference is $-2.68$ points ($-6.36$ to $+0.99$). The direction differs from the round-50 contrast. At each cost boundary, the analysis carries forward the last recorded checkpoint at or below the budget and stays inside common support across paired seeds.
+
+The pooled reference averaged 87.82\% test accuracy at 2,500 steps (SD 0.23 points), macro F1 0.8770 and loss 0.3423. It exceeded IID FedAvg by 13.00 points at the same number of optimizer steps (12.20 to 13.81). Its access to pooled data and separately selected learning rate are part of the reference condition. All five pooled runs reached the predefined 80\% threshold at an observed checkpoint, between 250 and 750 steps. None of the 95 federated runs reached it. The target analysis leaves non-attaining communication costs undefined.
+
+\clearpage
+\section{Reproducibility and implementation}
+The audited primary batch used Windows x86-64 CPU, CPython 3.13.1, PyTorch 2.10.0+cpu, float32 parameters, oneDNN, deterministic algorithms, eight intra-op threads, one inter-op thread, serial clients and zero data-loader workers. A uv lock fixes the environment. Each run records configuration and partition fingerprints, the execution fingerprint, checkpoint hashes and the scheme for deriving keyed random streams. The runner uses atomic checkpoint writes and resumes from the last committed unit after checking compatibility.
+
+The seed-205 SCAFFOLD run under unbalanced $\alpha=0.1$ resumed from round 35 after the original process stopped. Its archived round-36 work was uncommitted and was recomputed without changing configuration. The independent audit reconciled the 100 completed runs and 1,100 checkpoints. It verified 207,790 optimizer steps, 13,298,560 processed examples including repeated draws, and 8,502,858,240 simulated payload bytes. The 48,000 fitting indices are the shared unique fitting pool. The official evaluation audit checked 1,000 run-specific final client denominators and 200 pooled-reference client denominators.
+
+The release includes a resolved roster, selected settings, checkpoint-level scores, client-level counts, work counters, paired summaries, and a result regeneration command. These reproduce the published analysis from compact observations. Raw logs, split indices, checkpoint tensors and official archives remain outside the release. Reconstructing logits or verifying exact saved states requires the preserved local evidence or a fresh rerun on a compatible environment.
+
+\subsection{Thread sensitivity}
+Fresh SCAFFOLD repeats at local rate 0.10 matched within each four-thread or eight-thread setting. With identical data, initialization and streams, the first minibatch's float32 gradients differed by at most $3.54\times10^{-8}$ across thread settings. A float64 diagnostic reduced the mismatch to $2.78\times10^{-17}$. The seed-101 validation trajectories ended at 66.52\% and 55.18\% after 12 rounds at four and eight threads. Crossed evaluation preserved each trained model's accuracy. A round-1 state transplant demonstrated amplification at a fixed thread count. The exact differing numerical kernel remains unidentified. The primary design froze eight threads for repeatability and throughput. Similar guarantees do not extend to another thread configuration or CPU backend \cite{pytorch}.
+
+\section{Limitations}
+The experiment uses one small image dataset, one architecture, five independent seed blocks and synthetic client assignments. Its descriptive intervals leave uncertainty about small effects and have no multiplicity adjustment. The chosen shared local rate and fixed-work horizon may favor some methods. FedProx's small measured effect applies to the selected proximal coefficient, and the high-rate SCAFFOLD failures qualify robustness claims. Controlled dropout changes both responder identity and realized computation, and the model of availability omits client latency. The study neither tests a deployment nor establishes network efficiency, privacy or cross-hardware reproducibility.
+
+\clearpage
+\section{Conclusion}
+Two lessons are central. First, client composition matters even when volume is fixed: the change from IID to fixed-volume skew had a much larger effect on FedAvg's worst-client performance than on global accuracy. Second, the relevant budget changes the method comparison: SCAFFOLD improved the 50-round mean against uniform FedAvg at severe skew, but its mean was lower when both methods were restricted to the same observed payload. Client outcomes, matched controls and realized budgets give a more complete account than a single leaderboard.
+
+\subsection*{Project and evidence note}
+This report documents an independent undergraduate project. AI-assisted tooling supported code and document preparation and verification. Algorithm definitions are attributed to their original authors. The compact evidence in the accompanying repository is derived from the audited official replay, and includes the two failed development trials and the recovered primary run. Figures use sample SD across seeds. Numerical tables label descriptive paired intervals and retain target non-attainment.
+
+\begin{thebibliography}{9}
+\bibitem{fedavg} B. McMahan, E. Moore, D. Ramage, S. Hampson and B. Ag\"uera y Arcas.
+Communication-Efficient Learning of Deep Networks from Decentralized Data.
+\textit{AISTATS}, PMLR 54, 1273--1282, 2017.
+\par\texttt{proceedings.mlr.press/v54/mcmahan17a.html}
+
+\bibitem{fedprox} T. Li, A. K. Sahu, M. Zaheer, M. Sanjabi, A. Talwalkar and V. Smith.
+Federated Optimization in Heterogeneous Networks.
+\textit{MLSys}, 2020. arXiv:1812.06127.
+\par\texttt{arxiv.org/abs/1812.06127}
+
+\bibitem{scaffold} S. P. Karimireddy, S. Kale, M. Mohri, S. Reddi, S. Stich and A. T. Suresh.
+SCAFFOLD: Stochastic Controlled Averaging for Federated Learning.
+\textit{ICML}, PMLR 119, 5132--5143, 2020.
+\par\texttt{proceedings.mlr.press/v119/karimireddy20a.html}
+
+\bibitem{fashion} H. Xiao, K. Rasul and R. Vollgraf.
+Fashion-MNIST: a Novel Image Dataset for Benchmarking Machine Learning Algorithms.
+arXiv:1708.07747, 2017.
+\par\texttt{arxiv.org/abs/1708.07747}
+
+\bibitem{pytorch} PyTorch contributors.
+Reproducibility and Numerical Accuracy. PyTorch 2.10 documentation.
+\par\texttt{docs.pytorch.org/docs/2.10/notes/randomness.html}
+\par\texttt{docs.pytorch.org/docs/2.10/notes/numerical\_accuracy.html}
+\end{thebibliography}
+\end{document}

@@ -57,16 +57,14 @@ The primary audit totaled 207,790 logical optimizer steps, 13,298,560 processed 
 
 FedProx's near-zero endpoint changes, SCAFFOLD's higher IID dispersion and the failure to reach 80% in any federated cell are negative or limiting results. A small proximal coefficient and the shared local rate may have constrained differences. This is a hypothesis because the primary study did not independently tune all algorithms. The CPU thread diagnostic showed large trajectory sensitivity at local rate 0.10. The primary study used one thread configuration and does not establish cross-backend robustness. Host timing is observational and includes changes in machine conditions during serial execution. The study uses one dataset, five paired seeds, simulated availability and tensor-byte accounting. It supplies no evidence about real network traffic or production deployment. Paired intervals are descriptive and unadjusted across comparisons.
 
-## Local evidence
+## Evidence and figures
 
 Figure means use five seeds per condition. Shaded regions and endpoint error bars represent one sample standard deviation on either side of the mean. The plotted client points are descriptive, with one marker for each seed's client 10th percentile. The paired 95% intervals are in the numerical tables. Cost curves hold the latest observed checkpoint and end at observed support.
 
-- [Frozen evaluation plan](../runs/m4-results/evaluation-plan.json)
-- [Sealed test and holdout replay](../runs/m4-results/evaluation.json)
-- [Independent primary audit](../runs/m4-audit/primary-audit.json)
-- [Independent replay audit](../runs/m4-audit/evaluation-audit.json)
-- [Seed-level and paired analysis](../runs/m4-results/analysis.json)
-- [Regenerable result tables and benchmark inventory](../runs/m4-results/tables)
-- [Eight research figures in PNG and PDF](../runs/m4-results/figures)
+- [Frozen evaluation plan](../results/evaluation-plan.json)
+- [Checkpoint scores and client counts](../results/observations.json)
+- [Original audit and replay fingerprints](../results/provenance.json)
+- [Seed-level and paired tables](../results/tables/)
+- [Eight research figures in PNG and PDF](../results/figures/)
 
-Use fedlab's analyze and plot commands with the preserved primary and sealed evaluation artifacts. The audit and table exports are reproducible through scripts/audit_study.py and scripts/export_results.py. The raw artifacts stay local for review.
+Use the [results regeneration command](../results/README.md) with the released observations. The checkpoint-complete study can be audited with scripts/audit_study.py when the original logs and checkpoint tensors are available. Those raw artifacts stay local.

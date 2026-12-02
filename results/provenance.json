@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "training_commit": "1731984",
+  "audited_checkpoint": "3d2e1ed",
+  "mode": "official-test",
+  "primary_runs": 100,
+  "training_units": 5000,
+  "global_checkpoints": 1100,
+  "run_client_rows": 1000,
+  "pooled_reference_client_rows": 200,
+  "totals": {
+    "steps": 207790,
+    "examples": 13298560,
+    "payload_bytes": 8502858240
+  },
+  "development_statuses": {
+    "complete": 32,
+    "failed": 2
+  },
+  "recovery": [
+    {
+      "id": "dir01-full-scaffold-s205-551a43ad8698",
+      "history": [
+        {
+          "attempt": 1,
+          "from_unit": 35,
+          "previous_status": "running",
+          "wall_seconds": null
+        }
+      ]
+    }
+  ],
+  "dataset": {
+    "training": "fashion-mnist/train:3aede38d61863908ad78613f6a32ed271626dd12800ba2636569512369268a84:a04f17134ac03560a47e3764e11b92fc97de4d1bfaf8ba1a3aa29af54cc90845",
+    "test": "fashion-mnist/test:346e55b948d973a97e58d2351dde16a484bd415d4595297633bb08f03db6a073:67da17c76eaffca5446c3361aaab5c3cd6d1c2608764d35dfb1850b086bf8dd5"
+  },
+  "original_evidence_sha256": {
+    "analysis": "8520e4fb7697aca8694cdeba5e0461949b544ac6fa0398a656fcc6a8723d8e0b",
+    "evaluation": "f49e8551dd24d47524b5455d2de3c862b2fb01ff7063eece0aa0e703d98fcaba",
+    "roster": "b190a11a6d850de0e5cc19addd0973b80d7b691a5a2391f42d2c980acda4cfce",
+    "seal": "cc595c2ae3cc9f830210dd45874f812d90c0d6dd0ff3899348107ed24ea5baae",
+    "primary_audit": "81541924f4d3ff42ee4df0201ba00ce8d7d4510359b774bae62ebc529317366f",
+    "development_audit": "934e9b9c94810b029803a5cc1b66d90976c53ad3a8ba006e95a1d7f42a324334",
+    "replay_audit": "0be81ef9f8b918dd4dd290238755c13d0f2e11e96d4c5dce45e949144b46002e",
+    "benchmark_inventory": "8e1a8bd5e3bf7fd9c124660d7565deeccc00478b84f2bdbd9430f9b314ca171d"
+  },
+  "inputs": {
+    "evaluation-plan.json": "fffe95d6abc0b4bc0a055b8300a74b0657ca0a6447dfb5b7b3e2b0b32951e9b2",
+    "manifest.json": "d248d522a919e6040efd3c1996ff79710f1548da96a1e178954d93270d2db026",
+    "observations.json": "b1fa883ea58d258fccabb87e1020046a7fb80c8946895c1c20f6531268b2b1ed",
+    "selection.json": "1473d9a20d19a0c20ef00f5fec4ce4c38a2d8684312a05129b2de62d8bd969a7"
+  }
+}

@@ -140,7 +140,7 @@ def analyze(root: Path, output: Path, evaluation: Path | None = None) -> dict:
     )
     if evaluation_data is not None and set(evaluation_rows) != {row["id"] for row in plan["runs"]}:
         raise ValueError("Evaluation file must cover the frozen plan")
-    statuses, complete, groups = [], [], defaultdict(list)
+    statuses, complete = [], []
     for row in plan["runs"]:
         directory = root / row["id"]
         status = run_status(root, row)
@@ -208,6 +208,17 @@ def analyze(root: Path, output: Path, evaluation: Path | None = None) -> dict:
             ],
         }
         complete.append(run)
+    mode = "provisional-validation" if evaluation_data is None else evaluation_data["mode"]
+    report = summarize_observations(complete, statuses, mode)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    write_json(output, report)
+    return report
+
+
+def summarize_observations(complete: list[dict], statuses: list[dict], mode: str) -> dict:
+    """Rebuild group statistics from checkpoint and seed observations."""
+    groups = defaultdict(list)
+    for run in complete:
         groups[(run["condition"], run["algorithm"])].append(run)
     aggregates = []
     for (condition, algorithm), runs in sorted(groups.items()):
@@ -287,9 +298,9 @@ def analyze(root: Path, output: Path, evaluation: Path | None = None) -> dict:
                     },
                 }
             )
-    report = {
+    return {
         "schema": 1,
-        "mode": "provisional-validation" if evaluation_data is None else evaluation_data["mode"],
+        "mode": mode,
         "target_accuracy": TARGET_ACCURACY,
         "statuses": statuses,
         "runs": complete,
@@ -297,6 +308,3 @@ def analyze(root: Path, output: Path, evaluation: Path | None = None) -> dict:
         "contrasts": contrasts,
         "compute_matched_to_pooled": pooled,
     }
-    output.parent.mkdir(parents=True, exist_ok=True)
-    write_json(output, report)
-    return report
