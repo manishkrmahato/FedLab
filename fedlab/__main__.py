@@ -1,4 +1,4 @@
-"""Command-line entry point for validation-only development runs."""
+"""Run FedLab experiments, sealed evaluation, and analysis."""
 
 import argparse
 from pathlib import Path

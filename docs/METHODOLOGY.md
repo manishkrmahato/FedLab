@@ -22,10 +22,10 @@ FedAvg weights returned updates by client sample count. FedProx uses the same se
 
 ## Metrics and boundaries
 
-Primary accuracy uses the final sealed checkpoint. Assume five seeds for condition summaries and paired 95% Student *t* intervals. These intervals are descriptive and unadjusted for multiple comparisons. Client-tail measures average a within-seed client percentile or minimum over the five seeds. Update dispersion and displacement are empirical proxies in parameter L2 units.
+Primary accuracy uses the final sealed checkpoint. Condition summaries and paired 95% Student *t* intervals use five seeds. These intervals are descriptive and unadjusted for multiple comparisons. Client-tail measures average a within-seed client percentile or minimum over the five seeds. Update dispersion and displacement are empirical proxies in parameter L2 units.
 
 Optimizer steps and examples are realized counters. Processed-example totals can count the same fitting sample more than once. Payload counts model and, where applicable, control tensors broadcast to invitees and uploaded by responders. One model vector occupies 81,960 bytes. Decimal MB equals 1,000,000 bytes, while MiB equals 1,048,576 bytes. This accounting excludes physical transmission overhead.
 
-Cost-matched comparisons use the latest recorded checkpoint within each budget and stay inside common observed support. The 80% target uses the first observed crossing. Runs without a crossing retain an undefined target cost.
+Cost-matched comparisons use the latest recorded checkpoint within each budget and stay inside common observed support. The 80% target uses the first observed crossing. Target cost is undefined for runs that did not reach 80% at a recorded checkpoint.
 
 The selection record retains the two nonfinite development trials. The primary provenance records the checkpoint recovery. [Design and selection procedure](EXPERIMENTAL_DESIGN.md) · [Evaluation protocol](EVALUATION_PROTOCOL.md) · [Public evidence](../results/README.md)

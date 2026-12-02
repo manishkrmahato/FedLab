@@ -17,7 +17,7 @@ Export fitting and holdout label histograms and sample counts for each client. Q
 
 For accepted updates $\Delta_i=y_i^K-w_t$, define $\bar\Delta=|A_t|^{-1}\sum_{i\in A_t}\Delta_i$. Primary drift is $\sqrt{|A_t|^{-1}\sum_{i\in A_t}\|\Delta_i-\bar\Delta\|_2^2}$, computed in float64 on flattened updates. This is a dispersion proxy in parameter units. Also log the equal-client mean of $\|\Delta_i\|_2$, which measures movement from the broadcast and helps interpret methods that shrink all updates. Dispersion is missing when fewer than two updates are accepted. Use the mean over eligible rounds per run, and report eligibility counts. The primary drift contrast uses full participation to keep responder composition fixed.
 
-Use the names update dispersion and model displacement in results. Both are observable proxies and do not directly measure the theoretical client drift in the original analyses.
+The results report these two measures as update dispersion and model displacement. Both are empirical proxies for theoretical client drift.
 
 Define stability as the mean positive decline in global accuracy between consecutive scheduled checkpoints, including round 0. Report its raw percentage-point scale alongside the full trajectories. Use attempted rounds to reach a predeclared global 80% accuracy threshold as a descriptive convergence measure. After protocol freeze, find the first observed checkpoint at or above the target. Record nonattainment at the final attempted round and report the number of runs reaching the target. Do not impute a time or interpolate between checkpoints.
 

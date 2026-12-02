@@ -2,6 +2,8 @@
 
 The study compares synchronous, single-host federated simulations for image classification. The simulator holds all data locally and exposes training data to algorithms only through their assigned clients. The setting supports controlled comparisons of simulated behavior. It supplies no evidence about real network performance, cryptographic privacy, or production scalability.
 
+The table records the original research questions and hypotheses. The final design replaced the proposed α=1.0 runs with a fixed-volume skew condition. [Final experiment design](EXPERIMENTAL_DESIGN.md) · [Study findings](STUDY_EXECUTION.md)
+
 | Question | Testable hypothesis | Primary evidence |
 |---|---|---|
 | Q1. How does statistical heterogeneity affect accuracy, convergence and client outcomes? | At equal rounds, FedAvg at Dirichlet α=0.1 has lower global accuracy and client 10th-percentile accuracy than its IID configuration. | Paired end-of-budget differences, learning curves and realized client size and label shift. α=0.5 and 1.0 characterize sensitivity. |
@@ -15,4 +17,4 @@ The 100-run matrix includes fixed-volume label skew with an exactly size-matched
 
 Matched comparisons share the pooled training and evaluation examples, partition within condition, client invitations and availability draws, initial parameters, per-client minibatch streams, model, batch size, local step count, evaluation checkpoints and seed IDs. The fixed-settings contrasts and aggregation control support a narrower algorithmic interpretation. Centralized SGD is a compute-matched reference with access to pooled data and no federated traffic. Across participation regimes, equal rounds capture the policy's total effect on both updates and work. Equal-cost contrasts answer a different question and can compare different round indices.
 
-Directional hypotheses will be evaluated using effect sizes, paired seed uncertainty, run status, and curve behavior. Report contradictory results and uncertainty intervals spanning zero. Do not infer mechanisms from end accuracy alone. Results generalize only to the stated model, data, generator, budgets, and participation policies. The study makes no novelty claim.
+The analysis evaluates these hypotheses with effect sizes, paired seed intervals, run status, and learning curves. It reports contradictory results and intervals that span zero. The comparisons apply to the model, data, partition rules, budgets, and participation policies used here.

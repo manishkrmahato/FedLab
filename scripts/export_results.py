@@ -1,4 +1,4 @@
-"""Export compact, reproducible tables and a source-linked benchmark inventory."""
+"""Export the public analysis and record the sources for the local benchmark notes."""
 
 import argparse
 import csv

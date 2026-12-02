@@ -1,34 +1,31 @@
-# Benchmarking Federated Learning under Statistical and System Heterogeneity
+# FedLab
 
-FedLab compares FedAvg, FedProx, and SCAFFOLD in a controlled, single-host Fashion-MNIST simulation. Across 100 primary runs, fixed-volume label skew reduced FedAvg’s mean global accuracy by 5.47 percentage points and its mean worst-client accuracy by 48.00 points. SCAFFOLD improved over uniform FedAvg at 50 rounds under severe skew, but its mean accuracy was lower at the shared tensor-payload budget.
+FedLab simulates federated learning on Fashion-MNIST. It studies how differences in clients’ data and availability affect model accuracy, performance on individual clients, and the amount of data exchanged during training.
 
-## Research objectives and findings
+## Study design
 
-| Question | Main finding |
-|---|---|
-| How does statistical heterogeneity affect clients? | With identical client volumes, weighted FedAvg declined from **74.82% to 69.35%** global accuracy and **73.57% to 25.57%** mean worst-client accuracy. |
-| What changes under aggregation-matched comparisons? | At unbalanced Dirichlet α = 0.1, SCAFFOLD improved over uniform FedAvg by **7.28 points** (descriptive paired 95% interval **3.50 to 11.06**). Its mean was 71.00% versus 70.55% for weighted FedAvg. FedProx differences were negligible at the selected coefficient. |
-| What changes with client availability? | FedAvg dropout versus partial participation was **−4.55 points** at 50 attempted rounds and **+0.17 points** at the last shared 885-step budget, with a wide interval at the matched budget. |
-| How do costs change the ranking? | At **81.96 decimal MB** of simulated tensor payload, SCAFFOLD averaged **61.04%** versus **63.72%** for uniform FedAvg. Pooled SGD reached 87.82% at 2,500 steps. Only the five pooled runs reached the 80% target at an observed checkpoint. |
+The study ran 20 conditions with five paired seeds each. Federated runs used a 20,490-parameter CNN, ten clients, and 50 attempted rounds, with five local updates per responder. The official test set was opened after the training audit and evaluation seal.
 
-![Test accuracy and client 10th-percentile accuracy under IID and equal-volume label skew](results/figures/06-fixed-volume.png)
+- **FedAvg** averages returned updates by client sample count. A uniform variant gives each responder equal weight.
+- **FedProx** adds a proximal term to local training and uses the same invitation and weighting rules as sample-weighted FedAvg.
+- **SCAFFOLD Option II** uses control variates, uniform model averaging over responders, and a server control update normalized by the client population.
+- **Pooled SGD** provides a centralized reference with the same optimizer-step budget as full participation.
 
-![Global accuracy versus simulated tensor payload under unbalanced alpha 0.1](results/figures/03-payload.png)
+## Main findings
 
-Figure bars and bands represent one sample standard deviation across five seeds. In the communication figure, MiB is a binary unit. The 81.96 MB budget in the text is expressed in decimal bytes.
+- With equal client sizes, label skew reduced sample-weighted FedAvg’s global accuracy from **74.82% to 69.35%** and its mean worst-client accuracy from **73.57% to 25.57%**.
+- Under severe unbalanced skew (α = 0.1), SCAFFOLD exceeded **uniform FedAvg** by **7.28 percentage points** at 50 rounds (descriptive paired 95% interval **3.50 to 11.06**). Mean accuracy was 71.00% for SCAFFOLD and 70.55% for **sample-weighted FedAvg**.
+- At the shared **81.96 MB** simulated payload budget, SCAFFOLD averaged **61.04%** and uniform FedAvg averaged **63.72%**. For FedAvg, dropout reduced accuracy by 4.55 percentage points at 50 attempted rounds. At the last shared budget of 885 optimizer steps, the observed difference was +0.17 points (−5.59 to +5.92).
 
-## Experimental setup and algorithms
+![Global and lower-tail client accuracy for IID and fixed-volume label skew](results/figures/06-fixed-volume.png)
 
-The study uses 20 conditions with five paired seeds each, a 20,490-parameter CNN, ten clients, 50 attempted rounds, five local steps per responder and batch size 64. Official test evaluation occurred after the primary run audit and a separate seal. The results include 1,100 global checkpoint observations and final metrics for held-out clients. The [methodology](docs/METHODOLOGY.md) summarizes the frozen design.
+![Global accuracy by simulated tensor payload under severe unbalanced label skew](results/figures/03-payload.png)
 
-- **FedAvg** uses sample-weighted responder averaging, with a uniform variant as a control.
-- **FedProx** adds a proximal client objective and retains the FedAvg weighting and invitation rules.
-- **SCAFFOLD** uses paper-form Option II, with responder-based model averaging and population-normalized control updates.
-- **Centralized SGD** is a pooled-data reference at an equal full-participation optimizer-step budget.
+Bars and bands show one sample standard deviation across five seeds. The payload plot uses binary MiB. The shared budget above uses decimal MB.
 
-## Installation and smoke experiment
+## Install and run
 
-The verified lock is **Windows x86-64 CPU** with CPython **3.13.1** and uv. Linux and macOS environments were outside the validation scope. From the repository root in PowerShell:
+The lock was verified on Windows x86-64 CPU with CPython 3.13.1 and uv. From the repository root in PowerShell:
 
 ~~~powershell
 $env:UV_CACHE_DIR = Join-Path $PWD '.uv-cache'
@@ -37,35 +34,24 @@ uv sync --locked --no-build --python (Get-Command python).Source
 uv run --locked python -m fedlab prepare-data
 uv run --locked --offline python -m fedlab run --config configs/smoke.toml --output runs/fedavg-smoke
 uv run --locked --offline python -m pytest -q
-uv run --locked --offline ruff check fedlab tests scripts
-uv run --locked --offline ruff format --check fedlab tests scripts
 ~~~
 
-The data command fetches and verifies only the official training archives. The smoke experiment uses a small validation-only fixture derived from these archives. Choose a fresh output directory for another smoke run.
+The data command fetches and verifies the official training archives. The smoke run uses a small validation-only fixture. Use a fresh output directory for each run.
 
-## Reproduce the analysis or the full study
-
-Regenerate nine primary tables and all eight figure pairs from the compact released observations:
+## Reproduce the results
 
 ~~~powershell
 uv run --locked --offline python -m scripts.reproduce_results --input results --output runs/regenerated
 ~~~
 
-The [results index](results/README.md) links the released seed data, development outcomes, resolved manifest, seal and original evidence hashes. The [full rerun guide](docs/REPRODUCE_STUDY.md) documents how to train the validation grid and primary models, audit the roster and replay the official evaluation. The analysis bundle omits the bulk checkpoint tensors and therefore cannot resume the original runs or reproduce predictions directly from saved weights.
+This rebuilds nine tables and eight figure pairs from the released observations. The [results index](results/README.md) lists the data and audit records. The [full rerun guide](docs/REPRODUCE_STUDY.md) covers training, auditing and sealed evaluation. The release omits the original checkpoint tensors.
 
-## Repository structure
+## Limitations
 
-- **fedlab/** implements training, recovery, sealed evaluation and analysis.
-- **configs/** contains the smoke and primary study settings.
-- **scripts/** contains study diagnostics, audits and result regeneration.
-- **tests/** contains analytical, reproducibility, resume and workflow tests.
-- **results/** contains the compact release evidence, tables and figures.
-- **paper/** and **docs/** contain the report, source and methodology.
+The study uses one dataset, one host, and five paired seeds. Intervals are descriptive and unadjusted. FedProx’s near-zero endpoint difference applies to the chosen coefficient and shared federated learning rate. Communication costs count simulated tensor bytes. A SCAFFOLD diagnostic was sensitive to CPU thread count, which was held fixed in the primary study.
 
-## Limitations and report
+## Report
 
-This is a single-host simulation with five paired seeds and one dataset. Descriptive intervals are unadjusted, FedProx used a selected small coefficient, and shared-rate tuning can affect algorithm comparisons. Simulated tensor bytes are not measured network traffic. CPU thread settings affected a SCAFFOLD diagnostic trajectory, so the main experiment held them fixed.
+[Research report (PDF)](paper/fedlab-report.pdf) · [LaTeX and build instructions](paper/README.md) · [Methodology](docs/METHODOLOGY.md) · [Detailed findings](docs/STUDY_EXECUTION.md) · [Literature and primary sources](docs/LITERATURE_REVIEW.md)
 
-[Research report PDF](paper/fedlab-report.pdf) · [Editable LaTeX](paper/report.tex) · [Numerical findings](docs/STUDY_EXECUTION.md) · [Mathematical specification](docs/MATHEMATICAL_SPECIFICATION.md) · [Thread-sensitivity investigation](docs/REPRODUCIBILITY.md)
-
-Algorithm and dataset references are [FedAvg](https://proceedings.mlr.press/v54/mcmahan17a.html), [FedProx](https://arxiv.org/abs/1812.06127), [SCAFFOLD](https://proceedings.mlr.press/v119/karimireddy20a.html), and [Fashion-MNIST](https://arxiv.org/abs/1708.07747). The report is an independent undergraduate project. AI-assisted tools supported implementation, drafting, and verification.
+FedLab is an independent undergraduate research project. AI-assisted tools supported implementation, writing, and verification.

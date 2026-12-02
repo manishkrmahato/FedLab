@@ -6,7 +6,7 @@ Use Fashion-MNIST's official training and test splits. From the 6,000 training e
 
 Use a fixed CPU-friendly float32 CNN. Apply two blocks of padded 3×3 convolution with bias, ReLU and 2×2 max pooling. The output widths are 16 and 32. Flatten and apply a biased linear classifier to 10 logits. Convert uint8 pixels to float32 in [0,1] by dividing by 255. Use no augmentation, normalization using fitted statistics, dropout layers or batch normalization. Use the framework's seeded layer defaults and persist the initialized parameter hash. Reuse that state within a seed across methods. Keep independently keyed RNG streams for partition proposals, model initialization, invitations, availability and batches. Key local batches by seed, round and client so changes in earlier invitations do not shift later draws. Persist the generator identifiers and accepted partition hash.
 
-## Smoke and calibration
+## Smoke and calibration protocol
 
 After review, run synthetic CPU unit fixtures and a tiny Fashion-MNIST subset smoke with 5 clients, 3 rounds and 2 steps, exercising all methods and an injected no-responder round. Verify data conservation, holdout isolation, aggregation, restart equivalence and logged counters. Use an isolated smoke split derived from the fitting pool only. Smoke runs are excluded from research results.
 
@@ -45,9 +45,9 @@ The reviewed manifest enumerates 20 cells and exactly 100 primary runs, with fiv
 
 The primary matrix allocates the 15 runs previously considered for α=1.0 to fixed-volume skew. Preflight checks every paired seed for exactly 4,800 fitting and 600 holdout examples per client in both fixed-volume and IID. Weighted and uniform FedAvg are algebraically identical with these equal fitting counts. At unbalanced Dirichlet α=0.1, use the explicit uniform FedAvg control to isolate SCAFFOLD's correction. At unbalanced α=0.5, interpret between-method comparisons as complete algorithm comparisons and within-method availability contrasts as policy effects. The three fixed-volume comparisons use the same verified IID budgets and report realized label skew after projection. [Machine-readable primary manifest](../configs/primary.json)
 
-## Extended matrix
+## Proposed extensions
 
-Run extensions in staged blocks only after reviewing pilot cost and primary limitations. Use the same five planned analysis seeds for each selected block, with new namespace keys for dataset and client-count changes. Specify the accepted subset and its contrasts before evaluation.
+These proposals were outside the primary study. The proposed design uses the same five analysis seeds for each selected block, with new namespace keys for dataset and client-count changes. Each block would require a feasibility check and contrasts specified before evaluation.
 
 | Extension | Selective cells | Purpose |
 |---|---|---|

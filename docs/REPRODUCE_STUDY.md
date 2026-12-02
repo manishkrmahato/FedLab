@@ -27,4 +27,4 @@ Use a clean checkout and the verified Windows x86-64 CPU lock. Install and fetch
    uv run --locked --offline python -m fedlab plot --analysis runs/reproduction/analysis.json --output runs/reproduction/figures
    ~~~
 
-The audited historical run used code revision 1731984. Fresh runs create new execution fingerprints, and a different host or thread configuration can change numerical trajectories. Historical checkpoint replay requires the original full artifacts and matching historical execution fingerprint. This release keeps the statistical reduction in a callable helper so the published tables can also be reproduced without historical checkpoints. The deployment behavior of FedLab is outside the study.
+The audited historical run used code revision 1731984. Fresh runs create new execution fingerprints, and a different host or thread configuration can change numerical trajectories. Historical checkpoint replay requires the original full artifacts and matching historical execution fingerprint. To rebuild the published tables and figures without the original checkpoints, follow the [analysis guide](../results/README.md).

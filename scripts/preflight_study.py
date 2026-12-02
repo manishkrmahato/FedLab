@@ -1,4 +1,4 @@
-"""Record the immutable inputs for a fresh primary study audit."""
+"""Record the inputs and environment before training so the study audit can verify them."""
 
 import argparse
 import subprocess

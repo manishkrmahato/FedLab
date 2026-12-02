@@ -1,10 +1,10 @@
 # Technical architecture
 
-The CPU engine runs in one process with one reusable CNN. The CLI accepts a declarative TOML configuration and creates a fresh artifact directory for each attempt. It can read only the official training archives and reports metrics on the global validation split.
+The CPU engine runs in one process with one reusable CNN. A standalone run reads a TOML configuration, uses the official training archives, and reports global validation metrics. Study commands also support batches, checkpoint recovery, and sealed official test evaluation.
 
 | Module or directory | Responsibility |
 |---|---|
-| configs/ | TOML smoke and calibration settings. |
+| configs/ | Smoke and calibration settings and the primary study manifest. |
 | fedlab/config.py, __main__.py | Resolve and validate a run, configure deterministic CPU execution, and select its output location. |
 | fedlab/data.py, partition.py | Verify Fashion-MNIST archives, allocate stratified pools and client indices, and export distribution summaries and hashes. |
 | fedlab/models.py, training.py | Seeded CNN, copying of parameters, keyed batch generation, and plain local or centralized SGD. |
