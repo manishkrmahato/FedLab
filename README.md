@@ -4,7 +4,7 @@
 
 FedLab is a single-host simulation study of FedAvg, a matched-weight FedProx variant, and paper-form SCAFFOLD, with centralized SGD as a pooled-data reference. Fashion-MNIST is the primary dataset. The study measures predictive performance, client outcomes, convergence, and cost under label skew, partial participation and controlled dropout.
 
-**Status.** Milestone 3 verifies the CPU study workflow, controlled numerical reproducibility, recovery, and sealed checkpoint replay on fixtures. The 100-run study and official test evaluation require review.
+**Status.** Milestone 4 completed the 100-run study and the audited official test evaluation. The findings and local evidence are available for review. [Primary study findings](docs/STUDY_EXECUTION.md)
 
 | Document | Contents |
 |---|---|
@@ -15,6 +15,7 @@ FedLab is a single-host simulation study of FedAvg, a matched-weight FedProx var
 | [Evaluation protocol](docs/EVALUATION_PROTOCOL.md) | Metrics, budgets and seed-level inference |
 | [Technical architecture](docs/TECHNICAL_ARCHITECTURE.md) | Interfaces, artifacts and recovery |
 | [CPU reproducibility](docs/REPRODUCIBILITY.md) | Controlled thread-count diagnostics |
+| [Primary study findings](docs/STUDY_EXECUTION.md) | Numerical results, scientific audit, and limitations |
 
 ## Run locally
 
